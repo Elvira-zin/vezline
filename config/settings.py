@@ -12,16 +12,20 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 import sys
 from pathlib import Path
-from decouple import RepositoryEnv, Config, Csv
+from decouple import Config, RepositoryEnv, RepositoryEmpty, Csv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 env_file = ".local.env" if not os.getenv("DJANGO_ENV") else ".env"
 
-config = Config(
-    RepositoryEnv(BASE_DIR / "config" / "docker" / env_file)
-)
+env_path = BASE_DIR / "config" / "docker" / env_file
+
+if env_path.is_file():
+    config = Config(RepositoryEnv(env_path))
+else:
+    config = Config(RepositoryEmpty())
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
@@ -198,3 +202,12 @@ if DEBUG and not TESTING:
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "home"
+
+HTTPS_ENABLED = config("HTTPS_ENABLED", default=False, cast=bool)
+
+if HTTPS_ENABLED:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 3600
